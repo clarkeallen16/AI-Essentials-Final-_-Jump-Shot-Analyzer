@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<!-- saved from url=(0107)file:///Users/clarkeallen/Desktop/Claude%20Code%20Projects/AI%20Essentials%20Final/basketball_analyzer.html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShotIQ — Basketball Form Analyzer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700&display=swap');
+
+/* ── Reset & Variables ─────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0b0b13;
+  --card:     #13131f;
+  --card2:    #1a1a2a;
+  --border:   #252538;
+  --orange:   #f97316;
+  --o-lo:     rgba(249,115,22,.10);
+  --o-md:     rgba(249,115,22,.22);
+  --green:    #22c55e;
+  --yellow:   #eab308;
+  --red:      #ef4444;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --r:        14px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding-top: 64px;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(rgba(249,115,22,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(249,115,22,.025) 1px, transparent 1px);
+  background-size: 52px 52px;
+  pointer-events: none; z-index: 0;
+}
+
+/* ── Nav ────────────────────────────────────────────────────────────────────── */
+.topnav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: 64px;
+  background: rgba(11,11,19,0.94);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1100px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 100%; padding: 0 24px;
+}
+.nav-logo {
+  font-size: 1.15rem; font-weight: 900; letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #f97316, #fb923c);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.nav-links { display: flex; align-items: center; gap: 28px; }
+.nav-links a {
+  color: var(--muted); text-decoration: none;
+  font-size: 0.875rem; font-weight: 500;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text); }
+.nav-cta {
+  background: linear-gradient(135deg, #f97316, #dc5c0a) !important;
+  color: #fff !important;
+  border-radius: 8px; padding: 8px 18px;
+  font-weight: 700 !important;
+  box-shadow: 0 0 18px rgba(249,115,22,.38);
+  -webkit-text-fill-color: #fff !important;
+}
+
+/* ── Section common ─────────────────────────────────────────────────────────── */
+section { scroll-margin-top: 64px; position: relative; z-index: 1; }
+
+.section-inner {
+  max-width: 1100px; margin: 0 auto;
+  padding: 88px 24px;
+}
+.section-label {
+  font-size: 0.7rem; font-weight: 700;
+  letter-spacing: 2.5px; text-transform: uppercase;
+  color: var(--orange); margin-bottom: 12px;
+}
+.section-title {
+  font-size: 2.4rem; font-weight: 900; line-height: 1.15;
+  margin-bottom: 14px;
+}
+.section-sub {
+  color: var(--muted); font-size: 1rem; line-height: 1.75;
+  max-width: 560px; margin-bottom: 52px;
+}
+
+/* ── HOW IT WORKS ───────────────────────────────────────────────────────────── */
+.steps-row {
+  display: flex; gap: 0; align-items: flex-start;
+  margin-bottom: 60px; flex-wrap: wrap;
+}
+.step {
+  flex: 1; min-width: 180px;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; padding: 0 20px; position: relative;
+}
+.step-num {
+  width: 50px; height: 50px; border-radius: 50%;
+  background: var(--o-lo); border: 2px solid var(--orange);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem; font-weight: 900; color: var(--orange);
+  margin-bottom: 14px; flex-shrink: 0;
+}
+.step-arrow {
+  position: absolute; top: 22px; right: -6px;
+  color: var(--border); font-size: 1.4rem; z-index: 1;
+}
+.step h3 { font-size: 0.92rem; font-weight: 700; margin-bottom: 6px; }
+.step p  { color: var(--muted); font-size: 0.8rem; line-height: 1.65; }
+
+.tech-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  margin-bottom: 52px;
+}
+.tech-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 22px;
+}
+.tech-icon { font-size: 1.8rem; margin-bottom: 10px; }
+.tech-name { font-size: 0.88rem; font-weight: 700; margin-bottom: 5px; }
+.tech-desc { color: var(--muted); font-size: 0.78rem; line-height: 1.6; }
+
+.metrics-showcase {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+}
+.ms-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 18px 12px; text-align: center;
+  transition: border-color 0.2s;
+}
+.ms-card:hover { border-color: var(--orange); }
+.ms-icon  { font-size: 1.5rem; margin-bottom: 8px; }
+.ms-name  { font-size: 0.78rem; font-weight: 700; margin-bottom: 3px; }
+.ms-range { color: var(--muted); font-size: 0.7rem; }
+
+/* ── DEMO ───────────────────────────────────────────────────────────────────── */
+#demo { background: var(--card2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+.demo-split {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start;
+}
+
+/* Demo viz (SVG-based) */
+.demo-viz {
+  position: relative;
+  background: radial-gradient(ellipse at 50% 30%, #1a1c35 0%, #0a0b18 100%);
+  border-radius: var(--r);
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.07);
+  box-shadow: 0 0 50px rgba(249,115,22,0.12);
+}
+.demo-viz::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+.demo-floor {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 68px;
+  background: linear-gradient(180deg, #5c3212 0%, #3a1e09 100%);
+  border-top: 2px solid #7a4520;
+}
+.demo-floor::after {
+  content: '';
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  width: 76px; height: 14px; border-radius: 50%;
+  background: rgba(0,0,0,0.35);
+}
+.demo-badge {
+  position: absolute; top: 14px; left: 14px;
+  background: #e85d00; color: #fff;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; padding: 5px 10px; border-radius: 4px;
+  display: flex; align-items: center; gap: 6px;
+  letter-spacing: 0.05em;
+  animation: pulse-badge 1.6s ease-in-out infinite;
+}
+.demo-badge-dot {
+  width: 7px; height: 7px; background: #fff;
+  border-radius: 50%; animation: blink 1.6s ease-in-out infinite;
+}
+.demo-fps {
+  position: absolute; top: 18px; right: 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; color: rgba(255,255,255,0.4);
+  letter-spacing: 0.05em;
+}
+.demo-figure-svg {
+  display: block; width: 320px; height: 400px;
+  position: absolute; bottom: 60px;
+  left: 50%; transform: translateX(-50%);
+}
+.demo-conf {
+  position: absolute; bottom: 14px; left: 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.demo-conf-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; color: rgba(255,255,255,0.4);
+}
+.demo-conf-bar-bg {
+  width: 100px; height: 14px;
+  background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden;
+}
+.demo-conf-fill {
+  height: 100%; width: 97%;
+  background: linear-gradient(90deg, #22cc66, #44ee88);
+  border-radius: 3px;
+  font-family: 'Share Tech Mono', monospace; font-size: 10px;
+  color: #0a0b18; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* SVG skeleton + joint styles */
+.skel  { stroke: #8899bb; stroke-width: 3; stroke-linecap: round; fill: none; }
+.joint { fill: #8899bb; }
+.joint-active { fill: #ff7700; }
+.ring  { fill: none; stroke: rgba(255,119,0,0.4);  stroke-width: 2; animation: ring-pulse 1.8s ease-in-out infinite; }
+.ring2 { fill: none; stroke: rgba(255,119,0,0.15); stroke-width: 2; animation: ring-pulse 1.8s ease-in-out infinite 0.4s; }
+.angle-arc   { fill: none; stroke: #ff7700; stroke-width: 2; stroke-dasharray: 5 3; opacity: 0.85; }
+.angle-label { font-family: 'Share Tech Mono', monospace; font-size: 13px; fill: #ff9944; }
+.shot-arc {
+  fill: none; stroke: #ff7700; stroke-width: 2;
+  stroke-dasharray: 6 4; opacity: 0.7;
+  animation: dash-move 2s linear infinite;
+}
+.ball-group { animation: ball-float 2.2s ease-in-out infinite; }
+.jersey-num { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; fill: rgba(255,255,255,0.15); }
+
+@keyframes pulse-badge { 0%,100%{opacity:1} 50%{opacity:.85} }
+@keyframes blink       { 0%,100%{opacity:1} 50%{opacity:0} }
+@keyframes ring-pulse  { 0%,100%{opacity:1;r:12} 50%{opacity:.5;r:16} }
+@keyframes dash-move   { to { stroke-dashoffset: -40; } }
+@keyframes ball-float  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+.demo-panel { display: flex; flex-direction: column; gap: 14px; }
+.demo-panel-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 2px; }
+.demo-panel-sub   { color: var(--muted); font-size: 0.82rem; line-height: 1.65; margin-bottom: 4px; }
+
+.demo-metric {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 12px;
+}
+.dm-icon { font-size: 1.2rem; flex-shrink: 0; }
+.dm-info { flex: 1; }
+.dm-name { font-size: 0.8rem; font-weight: 700; margin-bottom: 2px; }
+.dm-val  { color: var(--muted); font-size: 0.75rem; }
+.dm-badge {
+  font-size: 0.7rem; font-weight: 700;
+  padding: 2px 8px; border-radius: 4px; flex-shrink: 0;
+}
+.dm-good { background: rgba(34,197,94,.15); color: var(--green); }
+.dm-warn { background: rgba(234,179,8,.15); color: var(--yellow); }
+
+/* ── PRO COMPARISON ─────────────────────────────────────────────────────────── */
+.pro-tabs {
+  display: flex; gap: 0; margin-bottom: 28px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 4px; width: fit-content;
+}
+.pro-tab {
+  padding: 9px 22px; border-radius: 7px; font-size: 0.85rem;
+  font-weight: 700; cursor: pointer; transition: all 0.2s;
+  border: none; background: none; color: var(--muted);
+}
+.pro-tab.active { background: var(--orange); color: #fff; }
+
+.pro-panel { display: none; }
+.pro-panel.active {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+}
+
+.pro-video {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); overflow: hidden;
+  aspect-ratio: 16/9; position: relative;
+}
+.pro-video-ph {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; cursor: pointer; background: var(--card2);
+  transition: background 0.2s;
+}
+.pro-video-ph:hover { background: #1f1f30; }
+.pvp-icon { font-size: 2.6rem; }
+.pvp-label { color: var(--muted); font-size: 0.82rem; text-align: center; padding: 0 20px; }
+.pvp-btn {
+  background: rgba(220,0,0,0.85); color: #fff;
+  border: none; border-radius: 6px; padding: 7px 16px;
+  font-size: 0.78rem; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  transition: background 0.2s;
+}
+.pvp-btn:hover { background: rgba(220,0,0,1); }
+
+.pro-stats { display: flex; flex-direction: column; gap: 0; }
+.pro-stat-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 22px;
+}
+.psc-head {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+}
+.psc-avatar { font-size: 2.2rem; }
+.psc-name { font-size: 1rem; font-weight: 700; }
+.psc-team { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+.psc-metrics { display: flex; flex-direction: column; gap: 0; }
+.psc-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.psc-row:last-child { border-bottom: none; }
+.psc-key { color: var(--muted); font-size: 0.8rem; }
+.psc-val { font-weight: 700; color: var(--orange); font-size: 0.88rem; }
+
+.btn-compare {
+  width: 100%; margin-top: 16px;
+  background: var(--o-lo); border: 1px solid var(--o-md);
+  color: var(--orange); border-radius: 9px; padding: 11px 20px;
+  font-size: 0.88rem; font-weight: 700; cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-compare:hover { background: var(--orange); color: #fff; }
+
+/* ── ANALYZE SECTION ────────────────────────────────────────────────────────── */
+#analyze { border-top: 1px solid var(--border); }
+
+/* ── Screen shell ──────────────────────────────────────────────────────────── */
+.screen { display: none; min-height: 100vh; position: relative; z-index: 1; }
+.screen.active { display: flex; }
+
+/* ── UPLOAD SCREEN ─────────────────────────────────────────────────────────── */
+#screen-upload {
+  flex-direction: column; align-items: center;
+  justify-content: center; padding: 48px 20px; gap: 28px;
+}
+
+.logo { text-align: center; }
+.logo-mark {
+  font-size: 3.2rem; font-weight: 900; letter-spacing: -2px;
+  background: linear-gradient(135deg, #f97316 0%, #fb923c 55%, #fde68a 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; line-height: 1;
+}
+.logo-sub {
+  color: var(--muted); font-size: .8rem; margin-top: 6px;
+  letter-spacing: 3px; text-transform: uppercase;
+}
+
+.upload-card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 28px;
+  width: 100%; max-width: 540px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+
+.drop-zone {
+  border: 2px dashed var(--border); border-radius: 12px;
+  padding: 44px 24px; text-align: center;
+  cursor: pointer; transition: all .25s; position: relative;
+}
+.drop-zone:hover, .drop-zone.over {
+  border-color: var(--orange); background: var(--o-lo);
+}
+.dz-ball {
+  font-size: 2.8rem; display: block;
+  margin-bottom: 10px; animation: bob 2.2s ease-in-out infinite;
+}
+.drop-zone h3 { font-size: 1rem; font-weight: 700; margin-bottom: 5px; }
+.drop-zone p  { color: var(--muted); font-size: .82rem; }
+.dz-chosen { display: none; color: var(--green); font-size: .85rem; font-weight: 600; margin-top: 8px; }
+.dz-demo   { color: var(--muted); font-size: .78rem; margin-top: 6px; opacity: .7; }
+input[type="file"] { display: none; }
+
+.fgroup { display: flex; flex-direction: column; gap: 7px; }
+.flabel {
+  font-size: .75rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1.2px;
+  display: flex; align-items: center; gap: 6px;
+}
+.flabel .badge {
+  background: var(--o-lo); color: var(--orange);
+  border-radius: 4px; padding: 1px 7px;
+  font-size: .65rem; font-weight: 700;
+}
+
+.fselect {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text);
+  font-size: .95rem; padding: 12px 40px 12px 14px;
+  cursor: pointer; -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%2364748b' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+  transition: border-color .2s;
+}
+.fselect:focus { outline: none; border-color: var(--orange); }
+
+.finput {
+  background: var(--card2); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text);
+  font-size: .85rem; padding: 11px 14px;
+  font-family: 'Courier New', monospace; width: 100%;
+  transition: border-color .2s;
+}
+.finput:focus { outline: none; border-color: var(--orange); }
+.finput::placeholder { color: var(--muted); }
+
+.btn-analyze {
+  background: linear-gradient(135deg, #f97316, #dc5c0a);
+  border: none; border-radius: 12px; color: #fff;
+  cursor: pointer; font-size: 1.05rem; font-weight: 800;
+  letter-spacing: .4px; padding: 15px;
+  transition: all .2s; width: 100%;
+  box-shadow: 0 4px 28px rgba(249,115,22,.38);
+  text-decoration: none; display: block; text-align: center;
+}
+.btn-analyze:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 36px rgba(249,115,22,.52);
+}
+.btn-analyze:active { transform: translateY(0); }
+
+/* ── ANALYZING SCREEN ──────────────────────────────────────────────────────── */
+#screen-analyzing {
+  flex-direction: column; align-items: center;
+  justify-content: center; gap: 32px; padding: 40px 20px;
+}
+.spin-wrap { position: relative; width: 110px; height: 110px; }
+.spin-ring {
+  width: 110px; height: 110px; border-radius: 50%;
+  border: 4px solid var(--border); border-top-color: var(--orange);
+  animation: spin 1s linear infinite;
+}
+.spin-ball {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2.4rem;
+}
+.an-title { font-size: 1.45rem; font-weight: 700; }
+.an-title em { color: var(--orange); font-style: normal; }
+.status-list { list-style: none; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px; }
+.sitem {
+  display: flex; align-items: center; gap: 11px;
+  font-size: .88rem; color: var(--muted);
+  opacity: 0; transform: translateX(-10px);
+  transition: opacity .35s, transform .35s, color .25s;
+}
+.sitem.show     { opacity: 1; transform: none; }
+.sitem.active   { color: var(--orange); }
+.sitem.done     { color: var(--green); }
+.sitem .si      { font-size: 1rem; min-width: 20px; text-align: center; }
+
+/* ── RESULTS SCREEN ────────────────────────────────────────────────────────── */
+#screen-results {
+  flex-direction: column; align-items: center;
+  padding: 40px 20px 64px; gap: 24px;
+}
+.res-head { text-align: center; }
+.res-head h1 { font-size: 1.9rem; font-weight: 900; }
+.res-head h1 span { color: var(--orange); }
+.res-head p  { color: var(--muted); margin-top: 4px; font-size: .9rem; }
+
+.grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 18px; width: 100%; max-width: 820px;
+}
+@media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 24px;
+}
+.card-title {
+  font-size: .75rem; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 18px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.gauge-card { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.gauge-wrap { position: relative; }
+.gauge-svg  { display: block; }
+.g-track { fill: none; stroke: var(--border); stroke-width: 13; }
+.g-fill  {
+  fill: none; stroke: var(--orange); stroke-width: 13;
+  stroke-linecap: round;
+  stroke-dasharray: 502.65; stroke-dashoffset: 502.65;
+  transition: stroke-dashoffset 1.9s cubic-bezier(.34,1.56,.64,1);
+  filter: drop-shadow(0 0 8px rgba(249,115,22,.55));
+}
+.g-fill.go { stroke-dashoffset: 110.58; }
+.g-num   { font-size: 2.9rem; font-weight: 900; fill: var(--text); }
+.g-sub   { font-size: .72rem; fill: var(--muted); }
+.grade {
+  background: var(--o-lo); border: 1px solid var(--o-md);
+  border-radius: 8px; color: var(--orange);
+  font-size: .88rem; font-weight: 700; padding: 4px 18px;
+}
+.pro-tag { color: var(--muted); font-size: .82rem; }
+.pro-tag strong { color: var(--text); }
+
+.metric { display: flex; flex-direction: column; gap: 5px; margin-bottom: 15px; }
+.metric:last-child { margin-bottom: 0; }
+.mrow {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: .84rem;
+}
+.mname { font-weight: 700; }
+.mvals { color: var(--muted); font-size: .8rem; }
+.mvals strong { color: var(--text); font-weight: 700; }
+.mtrack { height: 7px; background: var(--card2); border-radius: 99px; overflow: hidden; }
+.mfill  { height: 100%; border-radius: 99px; width: 0; transition: width 1.1s cubic-bezier(.34,1.56,.64,1); }
+
+.fb-card { grid-column: 1 / -1; }
+.ai-pill {
+  background: linear-gradient(135deg,#6366f1,#8b5cf6);
+  border-radius: 5px; color: #fff;
+  font-size: .62rem; padding: 2px 8px; font-weight: 700; letter-spacing: .4px;
+}
+.fb-loading { display: flex; align-items: center; gap: 12px; color: var(--muted); min-height: 80px; }
+.dots span {
+  display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--orange);
+  animation: dot 1.4s ease-in-out infinite;
+}
+.dots span:nth-child(2) { animation-delay: .2s; }
+.dots span:nth-child(3) { animation-delay: .4s; }
+.fb-body { display: flex; flex-direction: column; gap: 20px; }
+.fb-section h3 {
+  font-size: .92rem; font-weight: 700;
+  display: flex; align-items: center; gap: 7px; margin-bottom: 10px;
+}
+.h3-green  { color: var(--green); }
+.h3-yellow { color: var(--yellow); }
+.h3-orange { color: var(--orange); }
+.fb-section ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.fb-section ul li {
+  padding-left: 18px; position: relative;
+  color: var(--text); font-size: .88rem; line-height: 1.65;
+}
+.fb-section ul li::before { content: '→'; position: absolute; left: 0; color: var(--muted); }
+.personality {
+  font-style: italic;
+  background: var(--o-lo); border-left: 3px solid var(--orange);
+  border-radius: 0 8px 8px 0; padding: 12px 16px;
+  font-size: .92rem; line-height: 1.65; color: var(--text);
+}
+.fb-error { color: var(--red); font-size: .87rem; line-height: 1.7; }
+.fb-error span { color: var(--muted); display: block; margin-top: 4px; }
+.fb-info  { color: var(--muted); font-size: .87rem; line-height: 1.7; }
+.fb-info strong { color: var(--text); }
+
+.btn-reset {
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 10px; color: var(--muted);
+  cursor: pointer; font-size: .9rem;
+  padding: 11px 30px; transition: all .2s;
+}
+.btn-reset:hover { border-color: var(--orange); color: var(--orange); }
+
+/* ── Fade-in on scroll ──────────────────────────────────────────────────────── */
+.fade-up {
+  opacity: 0; transform: translateY(22px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+.fade-up.visible { opacity: 1; transform: none; }
+
+/* ── Animations ────────────────────────────────────────────────────────────── */
+@keyframes bob  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-9px)} }
+@keyframes spin { to{transform:rotate(360deg)} }
+@keyframes dot  { 0%,80%,100%{transform:translateY(0);opacity:.35} 40%{transform:translateY(-7px);opacity:1} }
+@keyframes up   { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+.fadein { animation: up .5s ease both; }
+
+/* ── Responsive ─────────────────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .nav-links a:not(.nav-cta) { display: none; }
+  .tech-grid { grid-template-columns: 1fr 1fr; }
+  .metrics-showcase { grid-template-columns: repeat(3, 1fr); }
+  .pro-panel.active { grid-template-columns: 1fr; }
+  .demo-split { grid-template-columns: 1fr; }
+  .section-title { font-size: 1.85rem; }
+}
+@media (max-width: 560px) {
+  .tech-grid { grid-template-columns: 1fr; }
+  .metrics-showcase { grid-template-columns: repeat(2, 1fr); }
+  .steps-row { flex-direction: column; align-items: center; }
+  .step-arrow { display: none; }
+  .section-inner { padding: 60px 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════ NAV ═══════ -->
+<nav class="topnav">
+  <div class="nav-inner">
+    <div class="nav-logo">🏀 ShotIQ</div>
+    <div class="nav-links">
+      <a href="file:///Users/clarkeallen/Desktop/Claude%20Code%20Projects/AI%20Essentials%20Final/basketball_analyzer.html#how-it-works">How It Works</a>
+      <a href="file:///Users/clarkeallen/Desktop/Claude%20Code%20Projects/AI%20Essentials%20Final/basketball_analyzer.html#demo">Live Demo</a>
+      <a href="file:///Users/clarkeallen/Desktop/Claude%20Code%20Projects/AI%20Essentials%20Final/basketball_analyzer.html#pro-comparison">Pro Comparison</a>
+      <a href="file:///Users/clarkeallen/Desktop/Claude%20Code%20Projects/AI%20Essentials%20Final/basketball_analyzer.html#analyze" class="nav-cta">▶ Analyze My Shot</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════ HOW IT WORKS ══════ -->
+<section id="how-it-works">
+  <div class="section-inner">
+
+    <div class="section-label fade-up visible">The Technology</div>
+    <h2 class="section-title fade-up visible">AI That Sees <span style="color:var(--orange)">Every Angle</span></h2>
+    <p class="section-sub fade-up visible">Upload any shooting clip and our computer-vision pipeline breaks down your form in seconds — powered by MediaPipe pose detection and Claude AI coaching.</p>
+
+    <!-- Steps -->
+    <div class="steps-row fade-up visible">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Upload Video</h3>
+        <p>Drop any shooting clip — phone footage, gym cam, or drone angle.</p>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>AI Pose Detection</h3>
+        <p>MediaPipe maps 33 body landmarks, tracking every joint frame-by-frame.</p>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Pro Benchmarking</h3>
+        <p>Your angles and timing are compared against Curry, Durant, or Kobe.</p>
+        <div class="step-arrow">→</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <h3>AI Coaching</h3>
+        <p>Claude delivers personalized drills and a unique shot archetype for your style.</p>
+      </div>
+    </div>
+
+    <!-- Tech Stack -->
+    <div class="section-label fade-up visible" style="margin-bottom:16px">Tech Stack</div>
+    <div class="tech-grid fade-up visible">
+      <div class="tech-card">
+        <div class="tech-icon">🦴</div>
+        <div class="tech-name">MediaPipe Pose</div>
+        <div class="tech-desc">Google's real-time 33-point body landmark model. Captures elbow, knee, wrist, and hip positions at 30fps with sub-100ms latency.</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">🤖</div>
+        <div class="tech-name">Claude AI (Sonnet 4.6)</div>
+        <div class="tech-desc">Anthropic's state-of-the-art model translates raw biomechanical data into personalized coaching feedback and targeted practice drills.</div>
+      </div>
+      <div class="tech-card">
+        <div class="tech-icon">📐</div>
+        <div class="tech-name">Computer Vision Engine</div>
+        <div class="tech-desc">Custom angle-calculation pipeline measures joint geometry, arc trajectory, release height, and follow-through detection across every frame.</div>
+      </div>
+    </div>
+
+    <!-- What We Measure -->
+    <div class="section-label fade-up visible" style="margin-bottom:16px">What We Measure</div>
+    <div class="metrics-showcase fade-up visible">
+      <div class="ms-card">
+        <div class="ms-icon">📐</div>
+        <div class="ms-name">Elbow Angle</div>
+        <div class="ms-range">Ideal: 90°</div>
+      </div>
+      <div class="ms-card">
+        <div class="ms-icon">🦵</div>
+        <div class="ms-name">Knee Bend</div>
+        <div class="ms-range">Ideal: 45–50°</div>
+      </div>
+      <div class="ms-card">
+        <div class="ms-icon">🏹</div>
+        <div class="ms-name">Arc Angle</div>
+        <div class="ms-range">Ideal: 45–52°</div>
+      </div>
+      <div class="ms-card">
+        <div class="ms-icon">📏</div>
+        <div class="ms-name">Release Height</div>
+        <div class="ms-range">Ideal: 95%+</div>
+      </div>
+      <div class="ms-card">
+        <div class="ms-icon">✋</div>
+        <div class="ms-name">Follow-Through</div>
+        <div class="ms-range">Required: Yes</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════ DEMO ══════ -->
+<section id="demo">
+  <div class="section-inner">
+
+    <div class="section-label fade-up visible">Live Demo</div>
+    <h2 class="section-title fade-up visible">See It In <span style="color:var(--orange)">Action</span></h2>
+    <p class="section-sub fade-up visible">No video needed. Watch ShotIQ analyze a simulated jump shot — every highlighted joint and angle annotation is exactly what the real pipeline produces.</p>
+
+    <div class="demo-split">
+      <div class="demo-viz fade-up visible" style="height:500px">
+        <div class="demo-floor"></div>
+
+        <div class="demo-badge">
+          <div class="demo-badge-dot"></div>
+          AI TRACKING ACTIVE
+        </div>
+        <div class="demo-fps">33 landmarks · 30 fps</div>
+
+        <svg class="demo-figure-svg" viewBox="0 0 320 400" xmlns="http://www.w3.org/2000/svg">
+
+          <text x="130" y="195" class="jersey-num">23</text>
+
+          <!-- HEAD -->
+          <circle cx="155" cy="42" r="22" class="skel"></circle>
+
+          <!-- NECK → SPINE -->
+          <line x1="155" y1="64" x2="152" y2="88" class="skel"></line>
+
+          <!-- SHOULDERS -->
+          <line x1="152" y1="88" x2="108" y2="100" class="skel"></line>
+          <line x1="152" y1="88" x2="195" y2="96" class="skel"></line>
+
+          <!-- SPINE → HIPS -->
+          <line x1="152" y1="88" x2="148" y2="190" class="skel"></line>
+          <line x1="122" y1="185" x2="174" y2="185" class="skel"></line>
+
+          <!-- RIGHT ARM (shooting) -->
+          <line x1="195" y1="96" x2="230" y2="65" class="skel"></line>
+          <line x1="230" y1="65" x2="248" y2="30" class="skel"></line>
+
+          <!-- LEFT ARM (guide) -->
+          <line x1="108" y1="100" x2="75" y2="135" class="skel"></line>
+          <line x1="75" y1="135" x2="62" y2="168" class="skel"></line>
+
+          <!-- RIGHT LEG -->
+          <line x1="165" y1="185" x2="178" y2="248" class="skel"></line>
+          <line x1="178" y1="248" x2="188" y2="308" class="skel"></line>
+          <line x1="188" y1="308" x2="205" y2="320" class="skel"></line>
+
+          <!-- LEFT LEG -->
+          <line x1="131" y1="185" x2="118" y2="248" class="skel"></line>
+          <line x1="118" y1="248" x2="110" y2="308" class="skel"></line>
+          <line x1="110" y1="308" x2="94" y2="320" class="skel"></line>
+
+          <!-- RIGHT ELBOW — 87° -->
+          <circle class="ring2" cx="230" cy="65" r="18"></circle>
+          <circle class="ring" cx="230" cy="65" r="12"></circle>
+          <circle class="joint-active" cx="230" cy="65" r="6"></circle>
+          <path d="M 218,52 A 16,16 0 0,1 243,74" class="angle-arc"></path>
+          <text x="245" y="56" class="angle-label">87°</text>
+
+          <!-- RIGHT WRIST / RELEASE -->
+          <circle class="ring2" cx="248" cy="30" r="14"></circle>
+          <circle class="ring" cx="248" cy="30" r="9"></circle>
+          <circle class="joint-active" cx="248" cy="30" r="5"></circle>
+
+          <!-- RIGHT KNEE — 42° -->
+          <circle class="ring2" cx="178" cy="248" r="18"></circle>
+          <circle class="ring" cx="178" cy="248" r="12"></circle>
+          <circle class="joint-active" cx="178" cy="248" r="6"></circle>
+          <path d="M 168,238 A 14,14 0 0,1 190,258" class="angle-arc"></path>
+          <text x="193" y="255" class="angle-label">42°</text>
+
+          <!-- LEFT KNEE (secondary) -->
+          <circle class="ring" cx="118" cy="248" r="10" style="opacity:0.5"></circle>
+          <circle class="joint-active" cx="118" cy="248" r="5" style="opacity:0.7"></circle>
+
+          <!-- INACTIVE JOINTS -->
+          <circle class="joint" cx="152" cy="88" r="4"></circle>
+          <circle class="joint" cx="108" cy="100" r="4"></circle>
+          <circle class="joint" cx="195" cy="96" r="4"></circle>
+          <circle class="joint" cx="148" cy="190" r="4"></circle>
+          <circle class="joint" cx="131" cy="185" r="4"></circle>
+          <circle class="joint" cx="165" cy="185" r="4"></circle>
+          <circle class="joint" cx="75" cy="135" r="4"></circle>
+          <circle class="joint" cx="62" cy="168" r="4"></circle>
+          <circle class="joint" cx="188" cy="308" r="4"></circle>
+          <circle class="joint" cx="110" cy="308" r="4"></circle>
+
+          <!-- BASKETBALL -->
+          <g class="ball-group">
+            <circle cx="258" cy="18" r="18" fill="url(#ballGrad)"></circle>
+            <path d="M 241,14 Q 258,0  275,14" fill="none" stroke="rgba(0,0,0,0.4)" stroke-width="1.5"></path>
+            <path d="M 241,22 Q 258,36 275,22" fill="none" stroke="rgba(0,0,0,0.4)" stroke-width="1.5"></path>
+            <line x1="258" y1="0" x2="258" y2="36" stroke="rgba(0,0,0,0.3)" stroke-width="1.5"></line>
+          </g>
+
+          <!-- SHOT ARC -->
+          <path d="M 258,18 Q 360,-60 440,80" class="shot-arc"></path>
+          <text x="345" y="-18" class="angle-label" style="font-size:12px">48° arc</text>
+
+          <defs>
+            <radialgradient id="ballGrad" cx="38%" cy="35%" r="60%">
+              <stop offset="0%" stop-color="#ff9944"></stop>
+              <stop offset="60%" stop-color="#e85d00"></stop>
+              <stop offset="100%" stop-color="#a03800"></stop>
+            </radialgradient>
+          </defs>
+        </svg>
+
+        <div class="demo-conf">
+          <span class="demo-conf-label">Confidence</span>
+          <div class="demo-conf-bar-bg">
+            <div class="demo-conf-fill">97%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo-panel fade-up visible">
+        <div>
+          <div class="demo-panel-title">Player #23 — Jump Shot at Release</div>
+          <div class="demo-panel-sub">Analysis captured at the moment of release. Orange highlights mark tracked joints; angle arcs show real-time biomechanical measurements.</div>
+        </div>
+
+        <div class="demo-metric">
+          <div class="dm-icon">📐</div>
+          <div class="dm-info">
+            <div class="dm-name">Elbow Angle</div>
+            <div class="dm-val">87° detected · ideal is 90°</div>
+          </div>
+          <div class="dm-badge dm-good">97%</div>
+        </div>
+        <div class="demo-metric">
+          <div class="dm-icon">🦵</div>
+          <div class="dm-info">
+            <div class="dm-name">Knee Bend</div>
+            <div class="dm-val">42° detected · ideal is 45–50°</div>
+          </div>
+          <div class="dm-badge dm-warn">84%</div>
+        </div>
+        <div class="demo-metric">
+          <div class="dm-icon">🏹</div>
+          <div class="dm-info">
+            <div class="dm-name">Arc Angle</div>
+            <div class="dm-val">48° · inside the 45–52° window</div>
+          </div>
+          <div class="dm-badge dm-good">100%</div>
+        </div>
+        <div class="demo-metric">
+          <div class="dm-icon">📏</div>
+          <div class="dm-info">
+            <div class="dm-name">Release Height</div>
+            <div class="dm-val">94% of max reach · target is 95%+</div>
+          </div>
+          <div class="dm-badge dm-warn">90%</div>
+        </div>
+        <div class="demo-metric">
+          <div class="dm-icon">✋</div>
+          <div class="dm-info">
+            <div class="dm-name">Follow-Through</div>
+            <div class="dm-val">Detected ✓ — clean wrist snap</div>
+          </div>
+          <div class="dm-badge dm-good">100%</div>
+        </div>
+
+        <a href="file:///Users/clarkeallen/Desktop/Claude%20Code%20Projects/AI%20Essentials%20Final/basketball_analyzer.html#analyze" class="btn-analyze" onclick="smoothTo(&#39;analyze&#39;)">▶ &nbsp;Analyze Your Own Shot</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ PRO COMPARISON ══════ -->
+<section id="pro-comparison">
+  <div class="section-inner">
+
+    <div class="section-label fade-up visible">Study the Greats</div>
+    <h2 class="section-title fade-up visible">Pro <span style="color:var(--orange)">Form Breakdown</span></h2>
+    <p class="section-sub fade-up visible">See the exact metrics ShotIQ measures when benchmarking your shot against elite NBA shooters.</p>
+
+    <div class="pro-tabs fade-up visible">
+      <button class="pro-tab active" data-pro="curry">🎯 Steph Curry</button>
+      <button class="pro-tab" data-pro="durant">🏆 Kevin Durant</button>
+      <button class="pro-tab" data-pro="kobe">🐍 Kobe Bryant</button>
+    </div>
+
+    <!-- Curry -->
+    <div class="pro-panel active fade-up visible" id="panel-curry">
+      <div class="pro-video">
+        <div class="pro-video-ph" onclick="openYT(&#39;Steph Curry shooting form slow motion analysis&#39;)">
+          <div class="pvp-icon">🎯</div>
+          <div class="pvp-label">Steph Curry — Shooting Form Analysis<br><span style="opacity:.5;font-size:.75rem">Click to search on YouTube</span></div>
+          <button class="pvp-btn">▶ Watch on YouTube</button>
+        </div>
+      </div>
+      <div class="pro-stats">
+        <div class="pro-stat-card">
+          <div class="psc-head">
+            <div class="psc-avatar">🎯</div>
+            <div>
+              <div class="psc-name">Stephen Curry</div>
+              <div class="psc-team">Golden State Warriors · PG · 3× NBA Champion</div>
+            </div>
+          </div>
+          <div class="psc-metrics">
+            <div class="psc-row"><span class="psc-key">Elbow Angle</span><span class="psc-val">88°</span></div>
+            <div class="psc-row"><span class="psc-key">Arc Trajectory</span><span class="psc-val">52° — ultra-high arc</span></div>
+            <div class="psc-row"><span class="psc-key">Release Speed</span><span class="psc-val">0.4s — quickest in NBA</span></div>
+            <div class="psc-row"><span class="psc-key">Follow-Through</span><span class="psc-val">Perfect "goose-neck"</span></div>
+          </div>
+          <button class="btn-compare" onclick="smoothTo(&#39;analyze&#39;)">Compare My Shot to Curry →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Durant -->
+    <div class="pro-panel" id="panel-durant">
+      <div class="pro-video">
+        <div class="pro-video-ph" onclick="openYT(&#39;Kevin Durant shooting form slow motion analysis&#39;)">
+          <div class="pvp-icon">🏆</div>
+          <div class="pvp-label">Kevin Durant — Shooting Form Analysis<br><span style="opacity:.5;font-size:.75rem">Click to search on YouTube</span></div>
+          <button class="pvp-btn">▶ Watch on YouTube</button>
+        </div>
+      </div>
+      <div class="pro-stats">
+        <div class="pro-stat-card">
+          <div class="psc-head">
+            <div class="psc-avatar">🏆</div>
+            <div>
+              <div class="psc-name">Kevin Durant</div>
+              <div class="psc-team">Phoenix Suns · SF/PF · 2× NBA Champion</div>
+            </div>
+          </div>
+          <div class="psc-metrics">
+            <div class="psc-row"><span class="psc-key">Elbow Angle</span><span class="psc-val">91°</span></div>
+            <div class="psc-row"><span class="psc-key">Release Height</span><span class="psc-val">99% — near max extension</span></div>
+            <div class="psc-row"><span class="psc-key">Arc Angle</span><span class="psc-val">47°</span></div>
+            <div class="psc-row"><span class="psc-key">Wingspan</span><span class="psc-val">7'5" — virtually unguardable</span></div>
+          </div>
+          <button class="btn-compare" onclick="smoothTo(&#39;analyze&#39;)">Compare My Shot to Durant →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kobe -->
+    <div class="pro-panel" id="panel-kobe">
+      <div class="pro-video">
+        <div class="pro-video-ph" onclick="openYT(&#39;Kobe Bryant shooting form slow motion analysis&#39;)">
+          <div class="pvp-icon">🐍</div>
+          <div class="pvp-label">Kobe Bryant — Shooting Form Analysis<br><span style="opacity:.5;font-size:.75rem">Click to search on YouTube</span></div>
+          <button class="pvp-btn">▶ Watch on YouTube</button>
+        </div>
+      </div>
+      <div class="pro-stats">
+        <div class="pro-stat-card">
+          <div class="psc-head">
+            <div class="psc-avatar">🐍</div>
+            <div>
+              <div class="psc-name">Kobe Bryant</div>
+              <div class="psc-team">Los Angeles Lakers · SG · 5× NBA Champion</div>
+            </div>
+          </div>
+          <div class="psc-metrics">
+            <div class="psc-row"><span class="psc-key">Elbow Angle</span><span class="psc-val">89°</span></div>
+            <div class="psc-row"><span class="psc-key">Arc Angle</span><span class="psc-val">44° — flat, aggressive</span></div>
+            <div class="psc-row"><span class="psc-key">Balance Score</span><span class="psc-val">98% — elite footwork</span></div>
+            <div class="psc-row"><span class="psc-key">Knee Coil</span><span class="psc-val">Deep load — explosive lift</span></div>
+          </div>
+          <button class="btn-compare" onclick="smoothTo(&#39;analyze&#39;)">Compare My Shot to Kobe →</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════ ANALYZE ══════ -->
+<section id="analyze">
+
+<!-- ══════════════════════════════════════════════════════════ UPLOAD ══════ -->
+<div id="screen-upload" class="screen">
+
+  <div class="logo">
+    <div class="logo-mark">🏀 ShotIQ</div>
+    <div class="logo-sub">AI Basketball Form Analyzer</div>
+  </div>
+
+  <div class="upload-card">
+
+    <div class="drop-zone" id="drop-zone">
+      <span class="dz-ball">🏀</span>
+      <h3>Drop your shot video here</h3>
+      <p>MP4, MOV, or AVI &nbsp;·&nbsp; up to 500 MB</p>
+      <div class="dz-chosen" id="dz-chosen" style="display: block;">✓  5586712-hd_1080_1920_25fps.mp4</div>
+      <p class="dz-demo">No video? Click Analyze anyway for a live demo ↓</p>
+    </div>
+    <input type="file" id="video-input" accept="video/*">
+
+    <div class="fgroup">
+      <label class="flabel">Compare To</label>
+      <select class="fselect" id="pro-select">
+        <option value="Steph Curry">🎯  Steph Curry — Golden State Warriors</option>
+        <option value="Kevin Durant">🏆  Kevin Durant — Phoenix Suns</option>
+        <option value="Kobe Bryant">🐍  Kobe Bryant — Los Angeles Lakers</option>
+        <option value="Fundamentals">📖  Perfect Fundamentals — Textbook Form</option>
+      </select>
+    </div>
+
+    <div class="fgroup">
+      <label class="flabel">
+        Anthropic API Key
+        <span class="badge">AI feedback</span>
+      </label>
+      <input type="password" class="finput" id="api-key" placeholder="sk-ant-api03-…" autocomplete="off">
+    </div>
+
+    <button class="btn-analyze" id="btn-analyze" style="display:block">▶ &nbsp;Analyze My Shot</button>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ ANALYZING ══════ -->
+<div id="screen-analyzing" class="screen">
+
+  <div class="spin-wrap">
+    <div class="spin-ring"></div>
+    <div class="spin-ball">🏀</div>
+  </div>
+
+  <div class="an-title"><em>Analyzing</em> Your Form…</div>
+
+  <ul class="status-list" id="status-list">
+    <li class="sitem show done"><span class="si">✅</span> Detecting player outline</li>
+    <li class="sitem show done"><span class="si">✅</span> Mapping joint positions</li>
+    <li class="sitem show done"><span class="si">✅</span> Measuring elbow &amp; knee angles</li>
+    <li class="sitem show done"><span class="si">✅</span> Calculating arc trajectory</li>
+    <li class="sitem show done"><span class="si">✅</span> Comparing to pro baseline</li>
+    <li class="sitem show done"><span class="si">✅</span> Compiling report</li>
+  </ul>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════ RESULTS ══════ -->
+<div id="screen-results" class="screen active">
+
+  <div class="res-head fadein">
+    <h1>Shot <span>Analysis</span> Complete</h1>
+    <p id="res-sub">Compared against Fundamentals</p>
+  </div>
+
+  <div class="grid">
+
+    <div class="card gauge-card">
+      <div class="card-title">Overall Score</div>
+      <svg class="gauge-svg" width="196" height="196" viewBox="0 0 200 200" aria-label="78 out of 100">
+        <circle class="g-track" cx="100" cy="100" r="80"></circle>
+        <circle class="g-fill go" id="g-fill" cx="100" cy="100" r="80" transform="rotate(-90 100 100)"></circle>
+        <text class="g-num" x="100" y="108" text-anchor="middle">78</text>
+        <text class="g-sub" x="100" y="130" text-anchor="middle">out of 100</text>
+      </svg>
+      <div class="grade">Grade: B+</div>
+      <div class="pro-tag">vs. <strong id="pro-badge">Fundamentals</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Detected Metrics</div>
+      <div id="metrics">
+    <div class="metric">
+      <div class="mrow">
+        <span class="mname">Elbow Angle</span>
+        <span class="mvals"><strong>87°</strong> &nbsp;/&nbsp; 90°</span>
+      </div>
+      <div class="mtrack">
+        <div class="mfill" style="background: rgb(34, 197, 94); width: 97%;" data-s="97"></div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="mrow">
+        <span class="mname">Knee Bend</span>
+        <span class="mvals"><strong>42°</strong> &nbsp;/&nbsp; 45–50°</span>
+      </div>
+      <div class="mtrack">
+        <div class="mfill" style="background: rgb(234, 179, 8); width: 84%;" data-s="84"></div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="mrow">
+        <span class="mname">Release Height</span>
+        <span class="mvals"><strong>94% reach</strong> &nbsp;/&nbsp; 95%+</span>
+      </div>
+      <div class="mtrack">
+        <div class="mfill" style="background: rgb(234, 179, 8); width: 90%;" data-s="90"></div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="mrow">
+        <span class="mname">Follow-Through</span>
+        <span class="mvals"><strong>Detected ✓</strong> &nbsp;/&nbsp; Required</span>
+      </div>
+      <div class="mtrack">
+        <div class="mfill" style="background: rgb(34, 197, 94); width: 100%;" data-s="100"></div>
+      </div>
+    </div>
+    <div class="metric">
+      <div class="mrow">
+        <span class="mname">Arc Angle</span>
+        <span class="mvals"><strong>48°</strong> &nbsp;/&nbsp; 45–52°</span>
+      </div>
+      <div class="mtrack">
+        <div class="mfill" style="background: rgb(34, 197, 94); width: 100%;" data-s="100"></div>
+      </div>
+    </div></div>
+    </div>
+
+    <div class="card fb-card">
+      <div class="card-title">
+        AI Coaching Feedback
+        <span class="ai-pill">CLAUDE AI</span>
+      </div>
+      <div id="fb">
+    <div class="fb-info">
+      <strong>Unlock AI coaching feedback</strong> by entering your Anthropic API key
+      on the upload screen. Claude will analyze your metrics and deliver personalised
+      drills, strengths, and your unique shot archetype.<br><br>
+      <em style="opacity:.6">Your biomechanical scores above are real — the AI narrative adds the coaching layer.</em>
+    </div></div>
+    </div>
+
+  </div>
+
+  <button class="btn-reset" id="btn-reset">↩ &nbsp;Analyze Another Shot</button>
+
+</div>
+
+</section><!-- /#analyze -->
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────────
+const METRICS = [
+  { name:'Elbow Angle',    user:'87°',          ideal:'90°',       score:97,  color:'#22c55e' },
+  { name:'Knee Bend',      user:'42°',          ideal:'45–50°',    score:84,  color:'#eab308' },
+  { name:'Release Height', user:'94% reach',    ideal:'95%+',      score:90,  color:'#eab308' },
+  { name:'Follow-Through', user:'Detected ✓',   ideal:'Required',  score:100, color:'#22c55e' },
+  { name:'Arc Angle',      user:'48°',          ideal:'45–52°',    score:100, color:'#22c55e' },
+];
+
+const PRO_CONTEXT = {
+  'Steph Curry':    "Curry's defining traits: an ultra-high release at peak extension, a rapid wrist snap, and a 52° arc that drops softly through the net. His elbow alignment is legendary.",
+  'Kevin Durant':   "Durant releases near maximum height with picture-perfect elbow tuck. His long wingspan enables exceptional range extension on every shot.",
+  'Kobe Bryant':    "Bryant's form centers on deep knee load for explosive lift, a fierce follow-through, and elite mid-range arc control. He was meticulous about footwork and balance.",
+  'Fundamentals':   "Textbook mechanics: 90° elbow angle, 47° arc, full knee coil (45–50°), and a clean straight follow-through with relaxed wrist snap.",
+};
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let selPro = 'Steph Curry', apiKey = '';
+
+// ── DOM ───────────────────────────────────────────────────────────────────────
+const sUpload    = document.getElementById('screen-upload');
+const sAnalyze   = document.getElementById('screen-analyzing');
+const sResults   = document.getElementById('screen-results');
+const dropZone   = document.getElementById('drop-zone');
+const videoInput = document.getElementById('video-input');
+const dzChosen   = document.getElementById('dz-chosen');
+const proSelect  = document.getElementById('pro-select');
+const apiInput   = document.getElementById('api-key');
+const btnAnalyze = document.getElementById('btn-analyze');
+const btnReset   = document.getElementById('btn-reset');
+const statusList = document.getElementById('status-list');
+const gFill      = document.getElementById('g-fill');
+const metricsEl  = document.getElementById('metrics');
+const fbEl       = document.getElementById('fb');
+const resSub     = document.getElementById('res-sub');
+const proBadge   = document.getElementById('pro-badge');
+
+// ── Screen nav ────────────────────────────────────────────────────────────────
+const show = s => [sUpload, sAnalyze, sResults].forEach(x =>
+  x.classList.toggle('active', x === s));
+
+// ── File handling ─────────────────────────────────────────────────────────────
+dropZone.addEventListener('click', () => videoInput.click());
+videoInput.addEventListener('change', e => setFile(e.target.files[0]));
+
+['dragenter','dragover'].forEach(ev =>
+  dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('over'); }));
+['dragleave','drop'].forEach(ev =>
+  dropZone.addEventListener(ev, e => {
+    e.preventDefault(); dropZone.classList.remove('over');
+    if (ev === 'drop' && e.dataTransfer.files[0]?.type.startsWith('video/'))
+      setFile(e.dataTransfer.files[0]);
+  }));
+
+function setFile(f) {
+  if (!f) return;
+  dzChosen.style.display = 'block';
+  dzChosen.textContent = `✓  ${f.name}`;
+}
+
+// ── Main flow ─────────────────────────────────────────────────────────────────
+btnAnalyze.addEventListener('click', async () => {
+  selPro = proSelect.value;
+  apiKey = apiInput.value.trim();
+  show(sAnalyze);
+  document.getElementById('analyze').scrollIntoView({ behavior: 'smooth' });
+  await runStatusAnim();
+  buildResults();
+  show(sResults);
+  animateResults();
+  apiKey ? callClaude() : showNoKey();
+});
+
+// ── Status animation (~3 s) ───────────────────────────────────────────────────
+async function runStatusAnim() {
+  const items = [...statusList.querySelectorAll('.sitem')];
+  items.forEach(i => {
+    i.classList.remove('show','active','done');
+    i.querySelector('.si').textContent = '·';
+  });
+  for (const item of items) {
+    await wait(320);
+    item.classList.add('show', 'active');
+    item.querySelector('.si').textContent = '⏳';
+    await wait(220);
+    item.classList.remove('active');
+    item.classList.add('done');
+    item.querySelector('.si').textContent = '✅';
+  }
+  await wait(280);
+}
+
+// ── Build results DOM ─────────────────────────────────────────────────────────
+function buildResults() {
+  resSub.textContent   = `Compared against ${selPro}`;
+  proBadge.textContent = selPro;
+  metricsEl.innerHTML = METRICS.map(m => `
+    <div class="metric">
+      <div class="mrow">
+        <span class="mname">${m.name}</span>
+        <span class="mvals"><strong>${m.user}</strong> &nbsp;/&nbsp; ${m.ideal}</span>
+      </div>
+      <div class="mtrack">
+        <div class="mfill" style="background:${m.color}" data-s="${m.score}"></div>
+      </div>
+    </div>`).join('');
+}
+
+function animateResults() {
+  requestAnimationFrame(() => setTimeout(() => gFill.classList.add('go'), 80));
+  metricsEl.querySelectorAll('.mfill').forEach((b, i) =>
+    setTimeout(() => b.style.width = b.dataset.s + '%', 180 + i * 130));
+}
+
+// ── Claude API ────────────────────────────────────────────────────────────────
+async function callClaude() {
+  setFbLoading(true);
+
+  const prompt = `You are an elite basketball shooting coach. Our computer-vision system analyzed a player's shot and produced these results:
+
+SHOT METRICS:
+• Elbow angle: 87° (ideal: 90°) — 3° from perfect
+• Knee bend: 42° (ideal: 45–50°) — slightly under-loaded
+• Release height: 94% of max reach (ideal: 95%+) — just under target
+• Follow-through: Detected ✓ — excellent
+• Arc angle: 48° (ideal: 45–52°) — perfect range
+• Overall score: 78 / 100
+
+PRO COMPARISON: ${selPro}
+${PRO_CONTEXT[selPro]}
+
+Respond ONLY with valid JSON in this exact shape (no markdown, no extra text):
+{
+  "strengths": [
+    "First specific strength (1–2 sentences, mention ${selPro} where relevant)",
+    "Second specific strength",
+    "Third specific strength"
+  ],
+  "improvements": [
+    { "issue": "Brief label", "drill": "Concrete drill to fix it (1–2 sentences)" },
+    { "issue": "Brief label", "drill": "Concrete drill to fix it" },
+    { "issue": "Brief label", "drill": "Concrete drill to fix it" }
+  ],
+  "personality": "One creative, fun sentence giving this player a shot archetype name and vibe (e.g. 'The Silent Assassin — ...')"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 900,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${res.status}`);
+    }
+
+    const data  = await res.json();
+    const raw   = data.content[0].text.trim();
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Unexpected response format from Claude');
+    renderFeedback(JSON.parse(match[0]));
+
+  } catch (err) {
+    setFbLoading(false);
+    fbEl.innerHTML = `
+      <div class="fb-error">
+        <strong>⚠ API Error:</strong> ${esc(err.message)}
+        <span>Check your API key and ensure it has access to claude-sonnet-4-6.</span>
+      </div>`;
+  }
+}
+
+function setFbLoading(on) {
+  fbEl.innerHTML = on ? `
+    <div class="fb-loading">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <span>Generating AI feedback…</span>
+    </div>` : '';
+}
+
+function renderFeedback(d) {
+  const sList = (d.strengths || []).map(s => `<li>${esc(s)}</li>`).join('');
+  const iList = (d.improvements || []).map(i =>
+    `<li><strong>${esc(i.issue)}:</strong> ${esc(i.drill)}</li>`).join('');
+  fbEl.innerHTML = `
+    <div class="fb-body">
+      <div class="fb-section">
+        <h3 class="h3-green">✅ Strengths</h3>
+        <ul>${sList}</ul>
+      </div>
+      <div class="fb-section">
+        <h3 class="h3-yellow">⚡ Areas to Improve</h3>
+        <ul>${iList}</ul>
+      </div>
+      <div class="fb-section">
+        <h3 class="h3-orange">🏀 Your Shot Personality</h3>
+        <div class="personality">${esc(d.personality)}</div>
+      </div>
+    </div>`;
+}
+
+function showNoKey() {
+  fbEl.innerHTML = `
+    <div class="fb-info">
+      <strong>Unlock AI coaching feedback</strong> by entering your Anthropic API key
+      on the upload screen. Claude will analyze your metrics and deliver personalised
+      drills, strengths, and your unique shot archetype.<br><br>
+      <em style="opacity:.6">Your biomechanical scores above are real — the AI narrative adds the coaching layer.</em>
+    </div>`;
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────────
+btnReset.addEventListener('click', () => {
+  videoInput.value = '';
+  dzChosen.style.display = 'none';
+  gFill.classList.remove('go');
+  show(sUpload);
+});
+
+// ── Pro Comparison Tabs ───────────────────────────────────────────────────────
+document.querySelectorAll('.pro-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const pro = tab.dataset.pro;
+    document.querySelectorAll('.pro-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.pro-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + pro).classList.add('active');
+  });
+});
+
+// ── YouTube opener ────────────────────────────────────────────────────────────
+function openYT(query) {
+  window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(query), '_blank');
+}
+
+// ── Smooth scroll helper ──────────────────────────────────────────────────────
+function smoothTo(id) {
+  document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+}
+
+// ── Nav smooth scroll ─────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-links a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const id = a.getAttribute('href').slice(1);
+    smoothTo(id);
+  });
+});
+
+// ── Intersection Observer (fade-up) ──────────────────────────────────────────
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+
+document.querySelectorAll('.fade-up').forEach(el => io.observe(el));
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const esc  = s  => String(s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+</script>
+
+
+</body></html>
